@@ -264,3 +264,62 @@ function toggleLanguage() {
   if (typeof window.renderTithes === "function") window.renderTithes();
   if (typeof window.renderExpenses === "function") window.renderExpenses();
 }
+// === SECURITY: AUTH GUARD, AUTO-LOGOUT ON REFRESH & 20-MIN IDLE TIMEOUT ===
+(function initJecSecurityGuard() {
+  const LOGIN_URL = "../Login/login.html";
+  const IDLE_LIMIT_MS = 20 * 60 * 1000; // 20 minutes
+
+  function forceLogoutToLogin() {
+    try {
+      localStorage.removeItem("jec_current_user");
+    } catch (e) {}
+    window.location.replace(LOGIN_URL);
+  }
+
+  // 1. Check kung naka-login (i-block pag walang active session)
+  if (!localStorage.getItem("jec_current_user")) {
+    forceLogoutToLogin();
+    return;
+  }
+
+  // 2. Auto-logout kapag ni-refresh ang page (hindi apektado ang paglipat ng tabs)
+  const navEntries = performance.getEntriesByType ? performance.getEntriesByType("navigation") : [];
+  const isReload =
+    (navEntries.length > 0 && navEntries[0].type === "reload") ||
+    (window.performance && window.performance.navigation && window.performance.navigation.type === 1);
+
+  if (isReload) {
+    forceLogoutToLogin();
+    return;
+  }
+
+  // 3. 20-Minute Idle Auto-Logout
+  let idleTimer = null;
+
+  function resetIdleTimer() {
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(forceLogoutToLogin, IDLE_LIMIT_MS);
+  }
+
+  ["touchstart", "touchmove", "mousemove", "mousedown", "keydown", "scroll", "click"].forEach(evt => {
+    window.addEventListener(evt, resetIdleTimer, { passive: true });
+  });
+
+  // I-check din kung lumampas na ng 20 mins habang naka-sleep ang phone/screen
+  let lastActiveAt = Date.now();
+  ["touchstart", "mousemove", "keydown", "scroll", "click"].forEach(evt => {
+    window.addEventListener(evt, () => { lastActiveAt = Date.now(); }, { passive: true });
+  });
+
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") {
+      if (Date.now() - lastActiveAt >= IDLE_LIMIT_MS) {
+        forceLogoutToLogin();
+      } else {
+        resetIdleTimer();
+      }
+    }
+  });
+
+  resetIdleTimer();
+})();
