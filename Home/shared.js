@@ -323,3 +323,59 @@ function toggleLanguage() {
 
   resetIdleTimer();
 })();
+// === ROLE-BASED ACCESS CONTROL (STAFF = VIEW & SEARCH ONLY) ===
+(function initJecRolePermissions() {
+  function getCurrentUserRole() {
+    try {
+      const raw = localStorage.getItem("jec_current_user");
+      if (!raw) return "staff";
+      const user = JSON.parse(raw);
+      return (user.role || "staff").toLowerCase();
+    } catch (e) {
+      return "staff";
+    }
+  }
+
+  const isStaff = getCurrentUserRole() === "staff";
+  if (!isStaff) return;
+
+  const ALLOWED_IDS = new Set([
+    "lang-btn",
+    "search-input",
+    "search-tithe-input",
+    "week-filter",
+    "copy-list-btn",
+    "download-tithes-csv-btn",
+    "search-expense-input",
+    "expense-week-filter",
+    "verify-delete-all-btn"
+  ]);
+
+  function lockElement(el) {
+    if (!el || ALLOWED_IDS.has(el.id)) return;
+    if (el.closest(".smart-search-bar") || el.closest("#ai-tithe-assistant-box") || el.closest("#ai-expense-assistant-box")) {
+      return;
+    }
+    el.disabled = true;
+    el.style.opacity = "0.5";
+    el.style.cursor = "not-allowed";
+    el.style.pointerEvents = "none";
+  }
+
+  function applyStaffRestrictions() {
+    document.querySelectorAll("input, select, textarea, button").forEach(lockElement);
+  }
+
+  // I-block din ang pagbukas ng Delete All OTP Modal
+  window.openDeleteAllOtpModal = function () {
+    alert("Access Denied: Admin lang ang puwedeng magbura ng records.");
+  };
+
+  document.addEventListener("DOMContentLoaded", () => {
+    applyStaffRestrictions();
+
+    // Bantayan ang dynamic lists pag nag-render galing Supabase
+    const observer = new MutationObserver(() => applyStaffRestrictions());
+    observer.observe(document.body, { childList: true, subtree: true });
+  });
+})();
