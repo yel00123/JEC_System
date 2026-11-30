@@ -13,6 +13,19 @@ function setTodayDate() {
   if (expEl && !expEl.value) expEl.value = getTodayDate();
 }
 
+function resetExpenseFormInputs() {
+  const amountInput = document.getElementById("expense-amount");
+  const titleInput = document.getElementById("expense-title");
+  const notesInput = document.getElementById("expense-notes");
+
+  if (amountInput) amountInput.value = "";
+  if (titleInput) titleInput.value = "";
+  if (notesInput) notesInput.value = "";
+
+  renderExpenseCategoryOptions("Other");
+  handleExpenseCategoryChange(false);
+}
+
 function updateExpenseAutocompleteMemory() {
   const titleList = document.getElementById("expense-title-suggestions");
   const notesList = document.getElementById("expense-notes-suggestions");
@@ -138,7 +151,6 @@ function cancelNewExpenseChoice() {
   renderExpenseCategoryOptions("Other");
   handleExpenseCategoryChange(false);
 }
-
 async function fetchExpensesFromSupabase(retryCount = 0) {
   const client = getExpensesSupabase();
   if (!client) {
@@ -287,6 +299,7 @@ async function saveAllQueuedExpenses() {
       if (error) throw error;
       pendingExpensesQueue = [];
       renderPendingExpensesQueue();
+      resetExpenseFormInputs();
       await fetchExpensesFromSupabase();
     } else {
       payload.forEach(p => {
@@ -296,88 +309,87 @@ async function saveAllQueuedExpenses() {
       pendingExpensesQueue = [];
       updateExpenseAutocompleteMemory();
       renderPendingExpensesQueue();
+      resetExpenseFormInputs();
       populateExpenseDateFilter();
       renderExpenses();
-      }
-      }
-      catch (err) {
-        alert("Error habang nagse-save: " + (err.message || "Check connection."));
-      } finally {
-        if (saveBtn) {
-          saveBtn.disabled = false;
-          saveBtn.textContent = `I-save Lahat sa Database (${pendingExpensesQueue.length})`;
-        }
-      }
-      }
-      
-      function populateExpenseDateFilter() {
-        const filterEl = document.getElementById("expense-week-filter");
-        if (!filterEl) return;
-        
-        const currentVal = filterEl.value || "ALL";
-        const uniqueDates = [...new Set(jecExpensesStorage.map(e => e.date).filter(Boolean))].sort((a, b) => b.localeCompare(a));
-        
-        filterEl.innerHTML =
-          `<option value="ALL">📅 Lahat ng Petsa (All Dates)</option>` +
-          uniqueDates.map(d => `<option value="${esc(d)}">📅 ${formatReadableDate(d)} (${esc(d)})</option>`).join("");
-        
-        if ([...filterEl.options].some(o => o.value === currentVal)) {
-          filterEl.value = currentVal;
-        }
-      }
-      
-      function formatReadableDate(dateStr) {
-        if (!dateStr) return "";
-        const parts = dateStr.split("-");
-        if (parts.length !== 3) return dateStr;
-        const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
-        if (isNaN(d.getTime())) return dateStr;
-        return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
-      }
-      
-      function extractSmartExpenseKeywords(rawQuery) {
-        const stopWords = new Set([
-          "hello", "hi", "po", "please", "pls", "bigyan", "bigay", "mo", "ako", "sakin", "saakin", "ng", "nang",
-          "copy", "list", "listahan", "lahat", "all", "mga", "gastos", "expense", "expenses",
-          "yung", "ung", "ang", "sa", "para", "kay", "namin", "natin", "ko", "ito", "yan",
-          "hanapin", "pakihanap", "paki", "show", "give", "me", "find", "search", "for", "the", "of"
-        ]);
-        
-        return rawQuery
-          .toLowerCase()
-          .replace(/[^\w\s-]/g, " ")
-          .split(/\s+/)
-          .filter(w => w.length > 1 && !stopWords.has(w));
-      }
-      
-      function renderAiExpenseAssistant(rawSearch, filtered, filteredTotal, keywords) {
-        const searchBar = document.querySelector(".smart-search-bar");
-        if (!searchBar) return;
-        
-        let aiBox = document.getElementById("ai-expense-assistant-box");
-        if (!aiBox) {
-          aiBox = document.createElement("div");
-          aiBox.id = "ai-expense-assistant-box";
-          searchBar.insertAdjacentElement("afterend", aiBox);
-        }
-        
-        if (!rawSearch) {
-          aiBox.style.display = "none";
-          aiBox.innerHTML = "";
-          return;
-        }
-        
-        aiBox.style.display = "block";
-        const topicLabel = keywords.length ? `"${keywords.join(", ").toUpperCase()}"` : "lahat ng naitalang gastos";
-        
-        let messageHtml = "";
-        if (filtered.length === 0) {
-          messageHtml = `Pasensya na, wala akong nakitang gastos para sa <strong>${esc(topicLabel)}</strong>. Subukan ang ibang keyword o petsa.`;
-        } else {
-          messageHtml = `Narito ang <strong>${filtered.length} record${filtered.length > 1 ? "s" : ""}</strong> para sa <strong>${esc(topicLabel)}</strong> na may kabuuang halaga na <strong style="color:#dc2626;">${peso(filteredTotal)}</strong>. Pwede mo nang i-download ang CSV file o i-copy ang listahan sa ibaba:`;
-        }
-        
-        aiBox.innerHTML = `
+    }
+  } catch (err) {
+    alert("Error habang nagse-save: " + (err.message || "Check connection."));
+  } finally {
+    if (saveBtn) {
+      saveBtn.disabled = false;
+      saveBtn.textContent = `I-save Lahat sa Database (${pendingExpensesQueue.length})`;
+    }
+  }
+}
+
+function populateExpenseDateFilter() {
+  const filterEl = document.getElementById("expense-week-filter");
+  if (!filterEl) return;
+
+  const currentVal = filterEl.value || "ALL";
+  const uniqueDates = [...new Set(jecExpensesStorage.map(e => e.date).filter(Boolean))].sort((a, b) => b.localeCompare(a));
+
+  filterEl.innerHTML =
+    `<option value="ALL">📅 Lahat ng Petsa (All Dates)</option>` +
+    uniqueDates.map(d => `<option value="${esc(d)}">📅 ${formatReadableDate(d)} (${esc(d)})</option>`).join("");
+
+  if ([...filterEl.options].some(o => o.value === currentVal)) {
+    filterEl.value = currentVal;
+  }
+}
+
+function formatReadableDate(dateStr) {
+  if (!dateStr) return "";
+  const parts = dateStr.split("-");
+  if (parts.length !== 3) return dateStr;
+  const d = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+  if (isNaN(d.getTime())) return dateStr;
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+}
+function extractSmartExpenseKeywords(rawQuery) {
+  const stopWords = new Set([
+    "hello", "hi", "po", "please", "pls", "bigyan", "bigay", "mo", "ako", "sakin", "saakin", "ng", "nang",
+    "copy", "list", "listahan", "lahat", "all", "mga", "gastos", "expense", "expenses",
+    "yung", "ung", "ang", "sa", "para", "kay", "namin", "natin", "ko", "ito", "yan",
+    "hanapin", "pakihanap", "paki", "show", "give", "me", "find", "search", "for", "the", "of"
+  ]);
+
+  return rawQuery
+    .toLowerCase()
+    .replace(/[^\w\s-]/g, " ")
+    .split(/\s+/)
+    .filter(w => w.length > 1 && !stopWords.has(w));
+}
+
+function renderAiExpenseAssistant(rawSearch, filtered, filteredTotal, keywords) {
+  const searchBar = document.querySelector(".smart-search-bar");
+  if (!searchBar) return;
+
+  let aiBox = document.getElementById("ai-expense-assistant-box");
+  if (!aiBox) {
+    aiBox = document.createElement("div");
+    aiBox.id = "ai-expense-assistant-box";
+    searchBar.insertAdjacentElement("afterend", aiBox);
+  }
+
+  if (!rawSearch) {
+    aiBox.style.display = "none";
+    aiBox.innerHTML = "";
+    return;
+  }
+
+  aiBox.style.display = "block";
+  const topicLabel = keywords.length ? `"${keywords.join(", ").toUpperCase()}"` : "lahat ng naitalang gastos";
+
+  let messageHtml = "";
+  if (filtered.length === 0) {
+    messageHtml = `Pasensya na, wala akong nakitang gastos para sa <strong>${esc(topicLabel)}</strong>. Subukan ang ibang keyword o petsa.`;
+  } else {
+    messageHtml = `Narito ang <strong>${filtered.length} record${filtered.length > 1 ? "s" : ""}</strong> para sa <strong>${esc(topicLabel)}</strong> na may kabuuang halaga na <strong style="color:#dc2626;">${peso(filteredTotal)}</strong>. Pwede mo nang i-download ang CSV file o i-copy ang listahan sa ibaba:`;
+  }
+
+  aiBox.innerHTML = `
     <div style="margin-top:12px;padding:14px;background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%);border:1px solid #bae6fd;border-radius:12px;box-shadow:0 2px 6px rgba(2,132,199,0.08);">
       <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
         <span style="font-size:16px;">🤖</span>
@@ -400,75 +412,75 @@ async function saveAllQueuedExpenses() {
       }
     </div>
   `;
-      }
-      
-      function renderExpenses() {
-        const listEl = document.getElementById("expenses-list");
-        const countEl = document.getElementById("expense-count");
-        const filteredTotalEl = document.getElementById("val-filtered-expenses");
-        const overallTotalEl = document.getElementById("val-total-expenses");
-        const dateFilter = document.getElementById("expense-week-filter")?.value || "ALL";
-        const rawSearch = (document.getElementById("search-expense-input")?.value || "").trim();
-        
-        if (!listEl) return;
-        
-        const overallTotal = jecExpensesStorage.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-        if (overallTotalEl) overallTotalEl.textContent = peso(overallTotal);
-        
-        const keywords = extractSmartExpenseKeywords(rawSearch);
-        
-        const filtered = jecExpensesStorage.filter(item => {
-          const matchDate = dateFilter === "ALL" || item.date === dateFilter;
-          if (!matchDate) return false;
-          if (!rawSearch) return true;
-          
-          const readable = formatReadableDate(item.date).toLowerCase();
-          const searchableBlob = [
-              item.title || "",
-              item.category || "",
-              item.notes || "",
-              item.date || "",
-              readable,
-              String(item.amount || "")
-            ]
-            .join(" ")
-            .toLowerCase();
-          
-          if (keywords.length === 0) return true;
-          return keywords.some(kw => searchableBlob.includes(kw));
-        });
-        
-        lastFilteredExpenses = filtered;
-        const filteredTotal = filtered.reduce((sum, item) => sum + Number(item.amount || 0), 0);
-        if (filteredTotalEl) filteredTotalEl.textContent = peso(filteredTotal);
-        if (countEl) countEl.textContent = filtered.length;
-        
-        renderAiExpenseAssistant(rawSearch, filtered, filteredTotal, keywords);
-        
-        if (!filtered.length) {
-          listEl.innerHTML = `<div class="card" style="text-align:center;color:#64748b;padding:20px;">Walang naitalang gastos na tugma sa filter.</div>`;
-          return;
-        }
-        
-        const grouped = {};
-        filtered.forEach(item => {
-          const key = item.date || "No Date";
-          if (!grouped[key]) grouped[key] = [];
-          grouped[key].push(item);
-        });
-        
-        const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
-        const autoOpenAttr = rawSearch ? "open" : "";
-        
-        const innerCardsHtml = sortedDates
-          .map(dateKey => {
-            const items = grouped[dateKey];
-            const dayTotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
-            const readableDate = formatReadableDate(dateKey);
-            
-            const itemsHtml = items
-              .map(
-                item => `
+}
+
+function renderExpenses() {
+  const listEl = document.getElementById("expenses-list");
+  const countEl = document.getElementById("expense-count");
+  const filteredTotalEl = document.getElementById("val-filtered-expenses");
+  const overallTotalEl = document.getElementById("val-total-expenses");
+  const dateFilter = document.getElementById("expense-week-filter")?.value || "ALL";
+  const rawSearch = (document.getElementById("search-expense-input")?.value || "").trim();
+
+  if (!listEl) return;
+
+  const overallTotal = jecExpensesStorage.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  if (overallTotalEl) overallTotalEl.textContent = peso(overallTotal);
+
+  const keywords = extractSmartExpenseKeywords(rawSearch);
+
+  const filtered = jecExpensesStorage.filter(item => {
+    const matchDate = dateFilter === "ALL" || item.date === dateFilter;
+    if (!matchDate) return false;
+    if (!rawSearch) return true;
+
+    const readable = formatReadableDate(item.date).toLowerCase();
+    const searchableBlob = [
+      item.title || "",
+      item.category || "",
+      item.notes || "",
+      item.date || "",
+      readable,
+      String(item.amount || "")
+    ]
+      .join(" ")
+      .toLowerCase();
+
+    if (keywords.length === 0) return true;
+    return keywords.some(kw => searchableBlob.includes(kw));
+  });
+
+  lastFilteredExpenses = filtered;
+  const filteredTotal = filtered.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  if (filteredTotalEl) filteredTotalEl.textContent = peso(filteredTotal);
+  if (countEl) countEl.textContent = filtered.length;
+
+  renderAiExpenseAssistant(rawSearch, filtered, filteredTotal, keywords);
+
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="card" style="text-align:center;color:#64748b;padding:20px;">Walang naitalang gastos na tugma sa filter.</div>`;
+    return;
+  }
+
+  const grouped = {};
+  filtered.forEach(item => {
+    const key = item.date || "No Date";
+    if (!grouped[key]) grouped[key] = [];
+    grouped[key].push(item);
+  });
+
+  const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+  const autoOpenAttr = rawSearch ? "open" : "";
+
+  const innerCardsHtml = sortedDates
+    .map(dateKey => {
+      const items = grouped[dateKey];
+      const dayTotal = items.reduce((s, i) => s + Number(i.amount || 0), 0);
+      const readableDate = formatReadableDate(dateKey);
+
+      const itemsHtml = items
+        .map(
+          item => `
         <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;background:#f8fafc;border-radius:8px;border-left:4px solid #dc2626;margin-top:8px;">
           <div>
             <div style="font-weight:700;font-size:15px;color:#0f172a;">${esc(item.title)}</div>
@@ -483,10 +495,10 @@ async function saveAllQueuedExpenses() {
           </div>
         </div>
       `
-              )
-              .join("");
-            
-            return `
+        )
+        .join("");
+
+      return `
       <details class="card" ${autoOpenAttr} style="padding:0;overflow:hidden;margin-bottom:8px;border:1px solid #e2e8f0;box-shadow:none;">
         <summary style="list-style:none;cursor:pointer;padding:12px 14px;display:flex;justify-content:space-between;align-items:center;background:#f8fafc;user-select:none;">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
@@ -505,10 +517,10 @@ async function saveAllQueuedExpenses() {
         </div>
       </details>
     `;
-          })
-          .join("");
-        
-        listEl.innerHTML = `
+    })
+    .join("");
+
+  listEl.innerHTML = `
     <details class="card" ${autoOpenAttr} style="padding:0;overflow:hidden;border:1px solid #fecaca;">
       <summary style="list-style:none;cursor:pointer;padding:15px 16px;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#fff5f5 0%,#fef2f2 100%);user-select:none;">
         <div style="display:flex;align-items:center;gap:8px;">
@@ -518,7 +530,6 @@ async function saveAllQueuedExpenses() {
             <span style="font-size:12px;color:#b91c1c;">${sortedDates.length} petsa • ${filtered.length} total items</span>
           </div>
         </div>
-                </div>
         <div style="display:flex;align-items:center;gap:8px;">
           <strong style="color:#dc2626;font-size:15px;">${peso(filteredTotal)}</strong>
           <span style="font-size:12px;color:#991b1b;">▼</span>
@@ -590,6 +601,10 @@ function downloadFilteredExpensesCSV() {
 
 document.addEventListener("DOMContentLoaded", () => {
   setTodayDate();
+  const dateEl = document.getElementById("expense-date");
+  if (dateEl) {
+    dateEl.addEventListener("change", resetExpenseFormInputs);
+  }
   renderExpenseCategoryOptions();
   handleExpenseCategoryChange(false);
   updateExpenseAutocompleteMemory();

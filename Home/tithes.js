@@ -12,6 +12,26 @@ function setTitheTodayDate() {
   if (dateEl && !dateEl.value) dateEl.value = getTodayDate();
 }
 
+function resetTitheFormInputs() {
+  const notesInput = document.getElementById("giving-notes");
+  const anonCb = document.getElementById("giver-anonymous");
+  const nameInput = document.getElementById("giver-name");
+  const typeSelect = document.getElementById("giving-type");
+  const onlineCb = document.getElementById("giving-online");
+  const amountInput = document.getElementById("giving-amount");
+
+  if (notesInput) notesInput.value = "";
+  if (anonCb) anonCb.checked = false;
+  if (nameInput) {
+    nameInput.value = "";
+    nameInput.disabled = false;
+    nameInput.style.backgroundColor = "#f8fafc";
+  }
+  if (typeSelect) typeSelect.value = "Tithes";
+  if (onlineCb) onlineCb.checked = false;
+  if (amountInput) amountInput.value = "";
+}
+
 function updateTitheAutocompleteMemory() {
   const nameList = document.getElementById("giver-name-suggestions");
   const notesList = document.getElementById("giving-notes-suggestions");
@@ -97,7 +117,6 @@ async function fetchTithesFromSupabase(retryCount = 0) {
     renderTithes();
   }
 }
-
 function queueTitheEntry() {
   const anonCb = document.getElementById("giver-anonymous");
   const nameInput = document.getElementById("giver-name");
@@ -173,6 +192,7 @@ function renderPendingTithesQueue() {
     )
     .join("");
 }
+
 async function saveAllQueuedTithes() {
   if (!pendingTithesQueue.length) return;
   const saveBtn = document.getElementById("add-tithe-btn");
@@ -198,6 +218,7 @@ async function saveAllQueuedTithes() {
       if (error) throw error;
       pendingTithesQueue = [];
       renderPendingTithesQueue();
+      resetTitheFormInputs();
       await fetchTithesFromSupabase();
     } else {
       payload.forEach(p => {
@@ -207,6 +228,7 @@ async function saveAllQueuedTithes() {
       pendingTithesQueue = [];
       updateTitheAutocompleteMemory();
       renderPendingTithesQueue();
+      resetTitheFormInputs();
       populateTitheDateFilter();
       renderTithes();
     }
@@ -244,7 +266,6 @@ function populateTitheDateFilter() {
     filterEl.value = currentVal;
   }
 }
-
 function extractSmartTitheKeywords(rawQuery) {
   const stopWords = new Set([
     "hello", "hi", "po", "please", "pls", "bigyan", "bigay", "mo", "ako", "sakin", "saakin", "ng", "nang",
@@ -483,6 +504,10 @@ function downloadFilteredTithesCSV() {
 
 document.addEventListener("DOMContentLoaded", () => {
   setTitheTodayDate();
+  const dateEl = document.getElementById("giving-date");
+  if (dateEl) {
+    dateEl.addEventListener("change", resetTitheFormInputs);
+  }
   updateTitheAutocompleteMemory();
   populateTitheDateFilter();
   renderTithes();
