@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEC System - Records</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="app-title" class="brand-title"><span class="brand-jec">JEC</span> <span class="brand-system">SYSTEM</span></h1>
+        <p id="app-subtitle" class="subtitle">Church & Operations Records</p>
+      </div>
+      <button id="lang-btn" class="btn-outline" onclick="toggleLanguage()">🌐 Tagalog</button>
+    </header>
+
+    <div class="tabs">
+      <a href="index.html" class="tab-btn active" style="text-decoration:none;text-align:center;">📁 Records</a>
+      <a href="tithes.html" class="tab-btn" style="text-decoration:none;text-align:center;">💰 Tithes & Offerings</a>
+      <a href="expenses.html" class="tab-btn" style="text-decoration:none;text-align:center;">💸 Expenses</a>
+    </div>
+
+    <div id="section-docs">
+      <section class="card">
+        <input type="text" id="search-input" placeholder="Maghanap ng record, pangalan, o category..." oninput="renderDocuments()" />
+      </section>
+
+      <section class="card">
+        <h2 id="form-heading">+ Magdagdag ng Bagong Record</h2>
+        <input type="text" id="doc-title" placeholder="Pamagat ng Record (hal. Miyembro 2)" />
+        <select id="doc-category">
+          <option value="Church Records">Church Records</option>
+          <option value="Operations">Operations</option>
+          <option value="Finance">Finance</option>
+          <option value="General">General</option>
+        </select>
+        <textarea id="doc-content" rows="3" placeholder="Ilagay ang detalye o nilalaman..."></textarea>
+        <button id="add-btn" class="btn-primary" onclick="addDocument()">I-save ang Record</button>
+      </section>
+
+      <section>
+        <div class="list-header">
+          <h2 id="list-heading">Mga Naka-save na Records</h2>
+          <span id="record-count" class="badge">0</span>
+        </div>
+        <div id="records-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <script src="shared.js?v=7"></script>
+  <script src="records.js?v=7"></script>
+  <script src="https://unpkg.com" async></script>
+</body>
+</html>

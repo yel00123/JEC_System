@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEC System - Expenses</title>
+  <link rel="stylesheet" href="style.css" />
+  <script>
+    (function () {
+      var s = document.createElement("script");
+      s.src = "https://" + "cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+      document.head.appendChild(s);
+    })();
+  </script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="app-title" class="brand-title"><span class="brand-jec">JEC</span> <span class="brand-system">SYSTEM</span></h1>
+        <p id="app-subtitle" class="subtitle">Church & Operations Records</p>
+      </div>
+      <button id="lang-btn" class="btn-outline" onclick="toggleLanguage()">🌐 Tagalog</button>
+    </header>
+
+    <div class="tabs">
+      <a href="index.html" class="tab-btn" style="text-decoration:none;text-align:center;">📁 Records</a>
+      <a href="tithes.html" class="tab-btn" style="text-decoration:none;text-align:center;">💰 Tithes & Offerings</a>
+      <a href="expenses.html" class="tab-btn active" style="text-decoration:none;text-align:center;">💸 Expenses</a>
+    </div>
+
+    <div id="section-expenses">
+      <div class="summary-grid">
+        <div class="summary-box expense-box">
+          <span id="lbl-filtered-expenses" class="summary-label">Total (Napiling Filter)</span>
+          <strong id="val-filtered-expenses" class="summary-amount expense-amount">₱0.00</strong>
+        </div>
+        <div class="summary-box expense-box">
+          <span id="lbl-total-expenses" class="summary-label">Overall Total Expenses</span>
+          <strong id="val-total-expenses" class="summary-amount expense-amount">₱0.00</strong>
+        </div>
+      </div>
+
+      <section class="card">
+        <h2 id="expense-form-heading">+ Magtala ng Gastos (Expense)</h2>
+
+        <div class="row-inputs">
+          <div id="expense-category-select-wrap" style="flex:1;">
+            <select id="expense-category" onchange="handleExpenseCategoryChange(true)" style="width:100%;margin-bottom:0;">
+              <option value="Other">Other</option>
+              <option value="__ADD_NEW__">+ Magdagdag ng Choice...</option>
+            </select>
+          </div>
+
+          <div id="new-expense-choice-wrapper" style="display:none;flex:1;gap:4px;">
+            <input type="text" id="new-expense-choice-input" placeholder="I-type ang choice..." style="flex:1;min-width:0;margin-bottom:0;" onkeydown="if(event.key==='Enter'){event.preventDefault();saveNewExpenseChoice();}" />
+            <button type="button" class="btn-primary" style="width:auto;padding:0 10px;margin-bottom:0;" onclick="saveNewExpenseChoice()">✓</button>
+            <button type="button" class="btn-outline" style="width:auto;padding:0 8px;margin-bottom:0;" onclick="cancelNewExpenseChoice()">✕</button>
+          </div>
+
+          <input type="number" id="expense-amount" placeholder="Halaga (₱)" min="1" step="0.01" style="margin-bottom:0;" />
+        </div>
+
+        <div id="expense-title-wrapper" style="display:none;margin-top:8px;">
+          <input type="text" id="expense-title" list="expense-title-suggestions" placeholder="Pinagkagastusan / Item (hal. Kuryente, Sound System, Supplies)" style="margin-bottom:0;" autocomplete="off" />
+          <datalist id="expense-title-suggestions"></datalist>
+        </div>
+
+        <input type="date" id="expense-date" style="margin-top:8px;" />
+        <input type="text" id="expense-notes" list="expense-notes-suggestions" placeholder="Notes / Resibo / Binayaran kay..." autocomplete="off" />
+        <datalist id="expense-notes-suggestions"></datalist>
+
+        <button type="button" id="queue-expense-btn" class="btn-outline" style="width:100%;margin-top:4px;font-weight:700;border-color:#dc2626;color:#dc2626;" onclick="queueExpenseEntry()">
+          + Idagdag sa Listahan (Queue)
+        </button>
+
+        <div id="pending-expenses-box" style="display:none;margin-top:14px;padding:12px;background:#fef2f2;border:1px solid #fecaca;border-radius:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:14px;color:#991b1b;">📋 Nakapilang Gastos (<span id="pending-expense-count">0</span>)</strong>
+            <strong id="pending-expense-subtotal" style="font-size:14px;color:#991b1b;">₱0.00</strong>
+          </div>
+          <div id="pending-expenses-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;"></div>
+          <button type="button" id="add-expense-btn" class="btn-primary btn-red" onclick="saveAllQueuedExpenses()">
+            I-save Lahat sa Database (0)
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <select id="expense-week-filter" onchange="renderExpenses()">
+          <option value="ALL">📅 Lahat ng Petsa (All Dates)</option>
+        </select>
+
+        <div class="smart-search-bar">
+          <input type="text" id="search-expense-input" placeholder="Maghanap ng gastos, category, o petsa..." oninput="renderExpenses()" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" class="btn-outline smart-copy-btn" onclick="copyFilteredExpensesList()">📋 Copy List</button>
+            <button type="button" class="btn-outline smart-copy-btn" style="border-color:#16a34a;color:#16a34a;" onclick="downloadFilteredExpensesCSV()">📥 Download Excel</button>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <div class="list-header">
+          <h2 id="expense-list-heading">Mga Naitalang Gastos</h2>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span id="expense-count" class="badge">0</span>
+            <button type="button" class="btn-delete" style="padding:6px 10px;font-size:12px;" onclick="openDeleteAllOtpModal('expenses')">🗑️ Burahin Lahat</button>
+          </div>
+        </div>
+        <div id="expenses-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="otp-delete-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#ffffff;border-radius:14px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+      <h3 style="margin:0 0 6px;color:#dc2626;font-size:18px;">⚠️ Kumpirmahin ang Pagbura</h3>
+      <p id="otp-modal-desc" style="font-size:13px;color:#475569;margin:0 0 12px;"></p>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">1. Ilagay ang Admin PIN</label>
+      <input type="password" id="otp-admin-pin" maxlength="8" inputmode="numeric" placeholder="••••••" style="width:100%;text-align:center;letter-spacing:4px;font-size:18px;font-weight:700;margin-bottom:12px;" />
+      <div style="background:#fef2f2;border:1px dashed #f87171;border-radius:8px;padding:10px;text-align:center;margin-bottom:10px;">
+        <span style="display:block;font-size:11px;color:#991b1b;font-weight:600;">2. I-type ang 6-Digit OTP Code sa ibaba:</span>
+        <strong id="generated-otp-display" style="font-size:24px;letter-spacing:6px;color:#dc2626;">000000</strong>
+      </div>
+      <input type="text" id="otp-code-input" maxlength="6" inputmode="numeric" placeholder="Ilagay ang 6-digit OTP" style="width:100%;text-align:center;letter-spacing:6px;font-size:20px;font-weight:700;margin-bottom:12px;" />
+      <button type="button" id="verify-delete-all-btn" class="btn-primary btn-red" style="width:100%;margin-bottom:8px;" onclick="verifyAndDeleteAll()">✅ I-verify at Burahin Lahat</button>
+      <button type="button" class="btn-outline" style="width:100%;" onclick="closeDeleteAllOtpModal()">Kanselahin</button>
+    </div>
+  </div>
+
+  <script src="shared.js?v=12"></script>
+  <script src="expenses.js?v=12"></script>
+</body>
+</html>

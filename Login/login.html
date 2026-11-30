@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JEC Records - Login</title>
+  <link rel="stylesheet" href="login.css">
+</head>
+
+<body>
+  <div class="login-container">
+    <div class="login-header">
+      <h1><span class="jec-animate">JEC</span> RECORDS</h1>
+      <p id="formSubtitle">Church Management & Records System</p>
+    </div>
+    
+    <div id="messageBox" class="message-box" style="display: none;"></div>
+    
+    <form id="authForm">
+      <div id="signupFields" style="display: none;">
+        <div class="input-group">
+          <label for="fullName">Full Name</label>
+          <input type="text" id="fullName" placeholder="Enter your full name">
+        </div>
+        
+        <div class="input-group">
+          <label for="email">Authorized Email (for OTP)</label>
+          <input type="email" id="email" placeholder="Enter church-approved email">
+        </div>
+        
+        <div class="input-group">
+          <label for="role">Role</label>
+          <select id="role">
+            <option value="staff">Staff</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+      </div>
+      
+      <div id="forgotFields" style="display: none;">
+        <div class="input-group">
+          <label for="resetEmail">Registered Email Address</label>
+          <input type="email" id="resetEmail" placeholder="Enter your registered email">
+        </div>
+      </div>
+      
+      <div id="credentialsFields">
+        <div class="input-group">
+          <label for="username">Username</label>
+          <input type="text" id="username" placeholder="Enter username" required>
+        </div>
+        
+        <div class="input-group">
+          <label for="password">Password</label>
+          <input type="password" id="password" placeholder="Enter password" required>
+        </div>
+        
+        <div id="forgotLinkWrap" style="text-align: right; margin-top: -8px; margin-bottom: 14px;">
+          <a href="#" id="forgotPasswordLink" style="font-size: 12px; color: #d4af37; text-decoration: none;">
+            Forgot Password?
+          </a>
+        </div>
+      </div>
+      <div id="otpSection" style="display: none;">
+        <p id="otpTargetInfo" style="font-size: 13px; text-align: center; margin-bottom: 14px; opacity: 0.9;"></p>
+        
+        <div class="input-group">
+          <label for="otpInput">6-Digit Email OTP Code</label>
+          <input type="text" id="otpInput" maxlength="6" placeholder="000000" style="letter-spacing: 4px; text-align: center; font-weight: bold;">
+        </div>
+        
+        <div id="newPasswordFields" style="display: none;">
+          <div class="input-group">
+            <label for="newPassword">New Password</label>
+            <input type="password" id="newPassword" placeholder="Enter new password">
+          </div>
+          <div class="input-group">
+            <label for="confirmNewPassword">Confirm New Password</label>
+            <input type="password" id="confirmNewPassword" placeholder="Confirm new password">
+          </div>
+        </div>
+        
+        <button type="button" id="verifyOtpBtn" class="btn-primary">Verify & Complete Sign Up</button>
+        
+        <div style="text-align: center; margin-top: 12px;">
+          <a href="#" id="backFromOtpLink" style="font-size: 12px; color: #d4af37; text-decoration: none;">
+            &larr; Edit Details / Resend OTP
+          </a>
+        </div>
+      </div>
+      
+      <button type="submit" id="submitBtn" class="btn-primary">Sign In</button>
+    </form>
+    
+    <div class="toggle-container" style="text-align: center; margin-top: 15px;">
+      <p id="toggleText">
+        Don't have an account? <a href="#" id="toggleLink">Create New Account</a>
+      </p>
+    </div>
+    
+    <div style="text-align: center; margin-top: 16px;">
+      <a href="https://supabase.com" target="_blank" style="font-size: 12px; color: #d4af37; text-decoration: none; opacity: 0.85;">
+        Server Asleep? Wake Database
+      </a>
+    </div>
+  </div>
+  
+  <script>
+    var ejsScript = document.createElement('script');
+    ejsScript.src = 'https://' + 'cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js';
+    ejsScript.onload = function() {
+      if (window.emailjs) {
+        emailjs.init({ publicKey: 'CfV7CF84c1GTmSwYr' });
+      }
+    };
+    document.body.appendChild(ejsScript);
+  </script>
+  
+  <script src="login.js?v=100"></script>
+</body>
+
+</html>

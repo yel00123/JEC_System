@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="tl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>JEC System - Tithes & Offerings</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    input[type="date"] {
+      -webkit-appearance: none;
+      appearance: none;
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-height: 40px;
+      height: 40px;
+      padding: 8px 12px;
+      font-size: 14px;
+      line-height: 1.2;
+      box-sizing: border-box;
+    }
+  </style>
+  <script>
+    (function () {
+      var s = document.createElement("script");
+      s.src = "https://" + "cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js";
+      document.head.appendChild(s);
+    })();
+  </script>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1 id="app-title" class="brand-title"><span class="brand-jec">JEC</span> <span class="brand-system">SYSTEM</span></h1>
+        <p id="app-subtitle" class="subtitle">Church & Operations Records</p>
+      </div>
+      <button id="lang-btn" class="btn-outline" onclick="toggleLanguage()">🌐 Tagalog</button>
+    </header>
+
+    <div class="tabs">
+      <a href="index.html" class="tab-btn" style="text-decoration:none;text-align:center;">📁 Records</a>
+      <a href="tithes.html" class="tab-btn active" style="text-decoration:none;text-align:center;">💰 Tithes & Offerings</a>
+      <a href="expenses.html" class="tab-btn" style="text-decoration:none;text-align:center;">💸 Expenses</a>
+    </div>
+
+    <div id="section-tithes">
+      <div class="summary-grid" style="margin-bottom:10px;">
+        <div class="summary-box">
+          <span id="lbl-total-tithes" class="summary-label">Total Tithes</span>
+          <strong id="val-total-tithes" class="summary-amount" style="color:#0284c7;">₱0.00</strong>
+        </div>
+        <div class="summary-box">
+          <span id="lbl-total-offerings" class="summary-label">Total Offerings</span>
+          <strong id="val-total-offerings" class="summary-amount" style="color:#16a34a;">₱0.00</strong>
+        </div>
+      </div>
+
+      <div class="summary-box total-all" style="background:linear-gradient(135deg,#f0f9ff 0%,#e0f2fe 100%);border-color:#bae6fd;margin-bottom:16px;">
+        <span id="lbl-grand-total" class="summary-label" style="color:#0369a1;">Kabuuang Pondo (Overall Collection)</span>
+        <strong id="val-grand-total" class="summary-amount" style="color:#0369a1;font-size:22px;">₱0.00</strong>
+      </div>
+
+      <section class="card">
+        <h2 id="tithe-form-heading">+ Magtala ng Weekly Collection</h2>
+
+        <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px;padding:12px;margin-bottom:10px;overflow:hidden;">
+          <div style="margin-bottom:10px;">
+            <label for="giving-date" style="display:block;font-size:12px;font-weight:700;color:#0369a1;margin-bottom:4px;">📅 Petsa ng Koleksyon</label>
+            <input type="date" id="giving-date" style="margin-bottom:0;font-weight:600;background:#ffffff;text-align:left;" />
+          </div>
+          <div>
+            <label for="giving-notes" style="display:block;font-size:12px;font-weight:700;color:#475569;margin-bottom:4px;">📝 Service / Notes (Optional)</label>
+            <input type="text" id="giving-notes" list="giving-notes-suggestions" placeholder="hal. 1st Service / Lumang Record" style="width:100%;height:40px;margin-bottom:0;background:#ffffff;" autocomplete="off" />
+            <datalist id="giving-notes-suggestions"></datalist>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px;">
+          <input type="text" id="giver-name" list="giver-name-suggestions" placeholder="Pangalan ng Nagbigay" style="flex:1;height:40px;margin-bottom:0;" autocomplete="off" />
+          <datalist id="giver-name-suggestions"></datalist>
+          <label for="giver-anonymous" style="display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap;user-select:none;">
+            <input type="checkbox" id="giver-anonymous" onchange="toggleAnonymousName()" style="width:16px;height:16px;accent-color:#0284c7;cursor:pointer;margin:0;" />
+            <span>Anonymous</span>
+          </label>
+        </div>
+
+        <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;margin-bottom:10px;">
+          <select id="giving-type" style="height:40px;margin-bottom:0;">
+            <option value="Tithes">Tithes (Ikapu)</option>
+            <option value="Offerings">Offerings (Handog)</option>
+            <option value="Love Gift">Love Gift / Special</option>
+          </select>
+
+          <label for="giving-online" style="display:inline-flex;align-items:center;gap:6px;height:40px;padding:0 14px;border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap;user-select:none;">
+            <input type="checkbox" id="giving-online" style="width:16px;height:16px;accent-color:#0284c7;cursor:pointer;margin:0;" />
+            <span>Online</span>
+          </label>
+        </div>
+
+        <input type="number" id="giving-amount" placeholder="Halaga (₱)" min="1" step="0.01" style="height:40px;margin-bottom:10px;" />
+
+        <button type="button" id="queue-tithe-btn" class="btn-outline" style="width:100%;font-weight:700;border-color:#0284c7;color:#0284c7;" onclick="queueTitheEntry()">
+          + Idagdag sa Listahan (Queue)
+        </button>
+
+        <div id="pending-tithes-box" style="display:none;margin-top:14px;padding:12px;background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <strong style="font-size:14px;color:#0369a1;">📋 Nakapilang Entries (<span id="pending-count">0</span>)</strong>
+            <strong id="pending-subtotal" style="font-size:14px;color:#0369a1;">₱0.00</strong>
+          </div>
+          <div id="pending-tithes-list" style="display:flex;flex-direction:column;gap:6px;margin-bottom:10px;"></div>
+          <button type="button" id="add-tithe-btn" class="btn-primary" style="background:#16a34a;" onclick="saveAllQueuedTithes()">
+            I-save Lahat sa Database (0)
+          </button>
+        </div>
+      </section>
+
+      <section class="card">
+        <select id="week-filter" onchange="renderTithes()">
+          <option value="ALL">📅 Lahat ng Petsa (All Dates)</option>
+        </select>
+
+        <div class="smart-search-bar">
+          <input type="text" id="search-tithe-input" placeholder='Maghanap o mag-prompt (hal. "bigyan mo ako ng copy ng november 22")...' oninput="renderTithes()" />
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="copy-list-btn" class="btn-outline smart-copy-btn" onclick="copyFilteredTithesList()">📋 Copy List</button>
+            <button type="button" id="download-tithes-csv-btn" class="btn-outline smart-copy-btn" style="border-color:#16a34a;color:#16a34a;" onclick="downloadFilteredTithesCSV()">📥 Download Excel</button>
+          </div>
+        </div>
+
+        <div id="ai-tithe-assistant-box" style="display:none;"></div>
+      </section>
+
+      <section>
+        <div class="list-header">
+          <h2 id="tithe-list-heading">Weekly Collection Records</h2>
+          <div style="display:flex;gap:6px;align-items:center;">
+            <span id="tithe-count" class="badge">0</span>
+            <button type="button" class="btn-delete" style="padding:6px 10px;font-size:12px;" onclick="openDeleteAllOtpModal('tithes')">🗑️ Burahin Lahat</button>
+          </div>
+        </div>
+        <div id="tithes-list"></div>
+      </section>
+    </div>
+  </div>
+
+  <div id="otp-delete-modal" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.65);z-index:9999;align-items:center;justify-content:center;padding:16px;">
+    <div style="background:#ffffff;border-radius:14px;padding:20px;max-width:380px;width:100%;box-shadow:0 10px 25px rgba(0,0,0,0.2);">
+      <h3 style="margin:0 0 6px;color:#dc2626;font-size:18px;">⚠️ Kumpirmahin ang Pagbura</h3>
+      <p id="otp-modal-desc" style="font-size:13px;color:#475569;margin:0 0 12px;"></p>
+      <label style="display:block;font-size:12px;font-weight:700;color:#334155;margin-bottom:4px;">1. Ilagay ang Admin PIN</label>
+      <input type="password" id="otp-admin-pin" maxlength="8" inputmode="numeric" placeholder="••••••" style="width:100%;text-align:center;letter-spacing:4px;font-size:18px;font-weight:700;margin-bottom:12px;" />
+      <div style="background:#fef2f2;border:1px dashed #f87171;border-radius:8px;padding:10px;text-align:center;margin-bottom:10px;">
+        <span style="display:block;font-size:11px;color:#991b1b;font-weight:600;">2. I-type ang 6-Digit OTP Code sa ibaba:</span>
+        <strong id="generated-otp-display" style="font-size:24px;letter-spacing:6px;color:#dc2626;">000000</strong>
+      </div>
+      <input type="text" id="otp-code-input" maxlength="6" inputmode="numeric" placeholder="Ilagay ang 6-digit OTP" style="width:100%;text-align:center;letter-spacing:6px;font-size:20px;font-weight:700;margin-bottom:12px;" />
+      <button type="button" id="verify-delete-all-btn" class="btn-primary btn-red" style="width:100%;margin-bottom:8px;" onclick="verifyAndDeleteAll()">✅ I-verify at Burahin Lahat</button>
+      <button type="button" class="btn-outline" style="width:100%;" onclick="closeDeleteAllOtpModal()">Kanselahin</button>
+    </div>
+  </div>
+
+  <script src="shared.js?v=12"></script>
+  <script src="tithes.js?v=12"></script>
+</body>
+</html>
